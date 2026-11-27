@@ -246,6 +246,20 @@
       const dwrap = h('div', { class: 'dwrap' });
       const info = h('div', { class: 'jinfo' });
       L.stage.append(phases, dwrap, info);
+      // ---- final synthesis: every header of every layer on every link (shared with the capstone lesson) ----
+      const synHost = h('div', { class: 'hevo-embed' });
+      const synBtn = NET.btn('\ud83c\udf93 Show every header on every link', 'Open the final synthesis: the whole path in one table, layer by layer', () => openSyn(!synOpen));
+      const synWhere = NET.select(Object.entries(NET.HeaderEvo.LOC).map(([k, v]) => [k, v.label]), 'local', () => { if (synOpen) openSyn(true); });
+      const syn = h('section', { class: 'devcard jsyn' },
+        h('h5', null, 'Final synthesis: what happened at every layer, from the tap to the server'),
+        h('p', { class: 'cap', style: { marginTop: 0 } }, 'The animation above shows one packet at a time. This table shows all of them at once: for each message, every header of every layer on every link, and which box built it, changed it, or left it alone. Change the server location to see the same story stretched across a continent or to the other side of the world.'),
+        h('div', { class: 'group', style: { display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' } }, synBtn, NET.field('Server', synWhere, 'Where the web server is in this table')), synHost);
+      L.stage.append(syn);
+      let synOpen = false, synUI = null;
+      function openSyn(on) {
+        synOpen = on; NET.clear(synHost); synBtn.textContent = on ? '\u25b2 Hide the synthesis' : '\ud83c\udf93 Show every header on every link';
+        if (on) { synUI = NET.HeaderEvo.mount(synHost, { embedded: true, loc: synWhere.value, proto: 'https', msg: 'get' }); synHost.append(h('p', { class: 'cap' }, h('a', { href: '#/headers' }, 'Open the full capstone lesson'), ' to compare HTTP/3, IPv6 and a CDN, and to see how much time each distance costs.')); }
+      }
       L.side.insertBefore(h('div', { class: 'devbox' }), L.side.firstChild.nextSibling);
 
       function rebuild() { frames = buildFrames(opt); P.load(frames, 0); }
@@ -284,6 +298,7 @@
 
       let lastMsg = '';
       function render(f, i) {
+        if (i === frames.length - 1 && !synOpen) openSyn(true);
         aboutNode = null;
         const mk = f.title.split(' (')[0]; if (mk !== lastMsg) { sel = null; lastMsg = mk; }
         drawDiagram(f);

@@ -3,6 +3,7 @@
   'use strict';
   const { h, clear } = NET;
   const CATS = [
+    ['found', 0, 'Start here · The fundamentals', 'The basics everything else builds on, in order: packets, layers, addresses, switches and routers, your home router, IP addresses, DNS, the Internet from home to world, how headers change hop by hop, peer-to-peer'],
     ['overview', 0, 'The big picture', 'Follow one request across the whole Internet and watch the layers work together'],
     ['l7', 7, 'Layer 7 · Application', 'What programs say to each other: DNS, HTTP, e-mail'],
     ['l6', 6, 'Layer 6 · Presentation', 'How data is represented, compressed and encrypted'],
@@ -33,13 +34,14 @@
     app.append(h('header', { class: 'hero net' },
       h('div', { class: 'herotxt' },
         h('h1', null, 'Network Deep-Dive Lab'),
-        h('p', null, 'Interactive simulations of computer networks, organised layer by layer like the OSI model. Start with the journey of one web request from your phone to a server, then dive into each layer. Every button explains itself when you hover or focus it.'),
-        h('a', { class: 'cta', href: '#/journey' }, '▶ Start with the packet journey'),
+        h('p', null, 'Interactive simulations of computer networks, organised layer by layer like the OSI model. Begin with the fundamentals path, follow one web request from your phone to a server, then dive into each layer. Any underlined term opens a short definition with a link to the lesson that explains it. Every button explains itself when you hover or focus it.'),
+        h('div', { class: 'ctas' }, h('a', { class: 'cta', href: '#/f-network' }, '📘 New to networks? Start with the fundamentals'), h('a', { class: 'cta alt', href: '#/journey' }, '▶ Jump to the packet journey')),
         h('div', { style: { marginTop: '12px' } }, q)),
       tower()));
     const cards = [];
     CATS.forEach(([id, n, name, sub]) => {
       const list = NET.sims.filter(s => s.cat === id);
+      if (id === 'found') list.sort((a, b) => NET.PATH.indexOf(a.id) - NET.PATH.indexOf(b.id));
       if (!list.length) return;
       const col = n ? NET.L(n).color : '#4f8cff';
       const grid = h('div', { class: 'grid' });
@@ -67,7 +69,7 @@
     const n = /^l(\d)$/.test(sim.cat) ? +sim.cat[1] : 0;
     app.append(h('div', { class: 'simhead' },
       h('a', { class: 'back', href: '#/', title: 'Back to the board of simulations', 'data-help': 'Back to the board' }, '← Board'),
-      h('span', { class: 'icon' }, sim.icon || ''), h('h2', null, sim.title), n ? NET.chip(n) : NET.h('span', { class: 'lchip' }, 'All layers'), h('p', null, sim.desc)), host);
+      h('span', { class: 'icon' }, sim.icon || ''), h('h2', null, sim.title), n ? NET.chip(n) : NET.h('span', { class: 'lchip' }, sim.cat === 'found' ? 'Fundamentals' : 'All layers'), h('p', null, sim.desc)), NET.learnBar(sim) || '', host);
     try { current = sim.mount(host) || null; }
     catch (e) { host.append(h('pre', { class: 'err' }, 'Error: ' + e.message + '\n' + e.stack)); console.error(e); }
     window.scrollTo(0, 0);
