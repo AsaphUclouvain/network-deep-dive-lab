@@ -68,6 +68,8 @@
     const explain = NET.h('div', { class: 'explain' });
     const theory = NET.h('details', { class: 'theory' }, NET.h('summary', null, 'How it works (theory)'), NET.h('div', { html: sim.theory || '' }));
     side.append(explain, theory);
+    const src = NET.sourcesBlock && NET.sourcesBlock(sim.id);
+    if (src) side.append(src);
     const body = NET.h('div', { class: 'simbody' }, stage, side);
     el.append(controls, body);
     el.insertBefore(NET.helpBar(el), body);

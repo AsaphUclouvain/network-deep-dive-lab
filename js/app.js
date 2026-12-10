@@ -21,7 +21,7 @@
     for (let n = 7; n >= 1; n--) {
       const L = NET.L(n);
       const cnt = NET.sims.filter(s => s.cat === 'l' + n).length;
-      t.appendChild(h('a', { class: 'tlayer', href: '#sec-l' + n, style: { borderLeftColor: L.color }, 'data-help': 'Jump to the ' + L.name + ' layer simulations',
+      t.appendChild(h('a', { class: 'tlayer', href: '#sec-l' + n, style: { '--lc': L.color }, 'data-help': 'Jump to the ' + L.name + ' layer simulations',
         onclick: e => { e.preventDefault(); document.getElementById('sec-l' + n).scrollIntoView({ behavior: 'smooth' }); } },
         h('b', { style: { color: L.color } }, n), h('span', null, L.name), h('small', null, L.pdu), h('em', null, cnt + ' sim' + (cnt > 1 ? 's' : ''))));
     }

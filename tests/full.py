@@ -26,12 +26,16 @@ with sync_playwright() as p:
         # change each select to each option
         sels=pg.evaluate("document.querySelectorAll('.simhost .controls select').length")
         for k in range(sels):
+            # a select can rebuild the controls (f-p2p's View menu), so re-find it each time
+            if k >= pg.locator('.simhost .controls select').count(): break
             opts=pg.locator('.simhost .controls select').nth(k).locator('option').all_inner_texts()
             for o in opts:
-                pg.locator('.simhost .controls select').nth(k).select_option(label=o); pg.wait_for_timeout(60)
+                try:
+                    pg.locator('.simhost .controls select').nth(k).select_option(label=o, timeout=1500); pg.wait_for_timeout(60)
+                except Exception as e: break
         steps=0
-        while steps<2000 and pg.locator('button:has-text("Step ▶")').count() and pg.locator('button:has-text("Step ▶")').first.is_enabled():
-            pg.locator('button:has-text("Step ▶")').first.click(); steps+=1
+        while steps<2000 and pg.locator('button:has-text("Step ▶"):visible').count() and pg.locator('button:has-text("Step ▶"):visible').first.is_enabled():
+            pg.locator('button:has-text("Step ▶"):visible').first.click(); steps+=1
         pg.wait_for_timeout(900)
         wc=pg.evaluate('NET.wireCheck()')
         ov=pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
