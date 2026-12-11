@@ -233,7 +233,7 @@
       const tr = h('tr', null, h('th', { class: 'hevo-layer', style: { borderLeft: '4px solid ' + col } }, h('span', { style: { color: col } }, r.short), ' ', r.name));
       r.cells.forEach((c, i) => {
         const [sc] = ST[c.st];
-        tr.append(h('td', { class: 'hevo-cell st-' + c.st + (i === cur ? ' cur' : ''), style: { borderTop: '3px solid ' + sc }, onclick: () => onPick(i) }, c.v.map(x => h('div', null, x))));
+        tr.append(h('td', { class: 'hevo-cell st-' + c.st + (i === cur ? ' cur' : ''), style: { borderTop: '1px solid ' + sc }, onclick: () => onPick(i) }, c.v.map(x => h('div', null, x))));
       });
       tbl.append(tr);
     });

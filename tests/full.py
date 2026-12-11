@@ -1,10 +1,10 @@
 import sys, json
 from playwright.sync_api import sync_playwright
 W=int(sys.argv[1]) if len(sys.argv)>1 else 1400
-only=sys.argv[2].split(',') if len(sys.argv)>2 else None
+only=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2] else None
 url='file:///home/sprite/net-sim/index.html'
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_page(viewport={'width':W,'height':900}); errs=[]
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':W,'height':900}, color_scheme=(sys.argv[3] if len(sys.argv)>3 else 'light')); errs=[]
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(300)
     ids=pg.evaluate('NET.sims.map(s=>s.id)')

@@ -115,7 +115,7 @@ svg .mono{font-family:var(--mono)}
 .tlayer small{grid-column:2;color:var(--mut);font-size:11px}
 .tlayer em{grid-row:1/3;grid-column:3;align-self:center;font-style:normal;color:var(--mut);font-size:11.5px}
 .cat h2 .lbar{display:inline-block;width:6px;height:18px;border-radius:3px;background:var(--lc);margin-right:8px;vertical-align:-3px}
-.card{border-top:3px solid var(--lc,var(--line))}
+/* (no coloured top bar on cards: the card thumb carries the layer colour) */
 .foot{margin:34px 0 10px;color:var(--mut);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
 .lchip{display:inline-block;padding:2px 9px;border-radius:10px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--mut)}
 .diagram{width:100%;height:auto;display:block;background:#0c111c;border-radius:8px}
