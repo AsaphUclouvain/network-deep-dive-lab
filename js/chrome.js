@@ -1,15 +1,7 @@
-/* chrome.js: the top bar shared by the three labs, and the line icons (glyphs) used on cards and headers.
-   The site is read from <html data-site="os"|"net">. */
+/* chrome.js: the top bar of the Network lab and the line icons (glyphs) used on cards and headers. */
 (function (G) {
   'use strict';
   const P = {
-    // OS lab
-    chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
-    cpu: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h3M7 12h6"/>',
-    memory: '<rect x="4" y="3" width="16" height="5" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="16" width="16" height="5" rx="1.5"/><path d="M8 5.5h4M8 18.5h2"/>',
-    proc: '<path d="M4 6h7M4 12h11M4 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="13" cy="18" r="2"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
-    terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
     // network lab
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     route: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h7a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h7"/>',
@@ -25,7 +17,11 @@
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     play: '<path d="M7 5l12 7-12 7z"/>',
-    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>'
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'
   };
   const NS = 'http://www.w3.org/2000/svg';
   function svg(name) {
@@ -43,29 +39,58 @@
     return s;
   }
 
-  const SITES = {
-    os: { name: 'OS & Machine Lab', href: 'https://asaphuclouvain.github.io/os-architecture-simulator/' },
-    net: { name: 'Network Deep-Dive', href: 'https://asaphuclouvain.github.io/network-deep-dive-lab/' },
-    sdf: { name: 'System Design Flows', href: 'https://asaphuclouvain.github.io/system-design-flows/' }
-  };
+  // the other labs, linked from the footer of every page
+  const OTHERS = [
+    ['OS & Machine Lab', 'https://asaphuclouvain.github.io/os-architecture-simulator/'],
+    ['System Design Flows', 'https://asaphuclouvain.github.io/system-design-flows/']
+  ];
+  // top bar: the logo, three destinations (they become icon tabs on phones) and the theme switch.
+  // app.js marks the current destination by calling LAB.mark(key).
+  const NAV = [
+    ['home', '#/', 'Overview', 'grid'],
+    ['path', '#/f-network', 'Fundamentals', 'book'],
+    ['journey', '#/journey', 'Packet journey', 'route']
+  ];
   function topbar() {
-    const site = document.documentElement.getAttribute('data-site') || 'os';
     const bar = document.createElement('header');
-    bar.className = 'lab-top';
-    const others = Object.keys(SITES).filter(k => k !== site)
-      .map(k => `<a class="ext" href="${SITES[k].href}" data-help="Open the ${SITES[k].name} site">${SITES[k].name}</a>`).join('');
-    bar.innerHTML = `<div class="lab-top-in">
-      <a class="lab-brand" href="#/"><span class="lab-logo"><i></i><i></i><i></i><i></i></span><span>${SITES[site].name}</span></a>
-      <nav class="lab-nav" aria-label="Site">
-        <a class="on" href="#/">Simulations</a>${others ? '<span class="sep"></span>' + others : ''}
-        <button class="lab-iconbtn" type="button" aria-label="Switch light or dark theme" data-help="Switch between the light and the dark theme">
-          <svg class="lab-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
-          <svg class="lab-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        </button>
-      </nav></div>`;
-    bar.querySelector('.lab-iconbtn').addEventListener('click', () => G.LabTheme && G.LabTheme.toggle());
+    bar.className = 'topbar';
+    const inner = document.createElement('div');
+    inner.className = 'topbar-in';
+    const brand = document.createElement('a');
+    brand.className = 'brand';
+    brand.href = '#/';
+    brand.innerHTML = '<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-txt">Network <b>Deep-Dive</b></span>';
+    const nav = document.createElement('nav');
+    nav.className = 'topnav';
+    nav.setAttribute('aria-label', 'Site');
+    NAV.forEach(([key, href, label, ic]) => {
+      const a = document.createElement('a');
+      a.href = href; a.dataset.key = key;
+      a.append(svg(ic));
+      const t = document.createElement('span'); t.textContent = label;
+      a.append(t);
+      nav.append(a);
+    });
+    const theme = document.createElement('button');
+    theme.type = 'button';
+    theme.className = 'iconbtn';
+    theme.setAttribute('aria-label', 'Switch light or dark theme');
+    theme.dataset.help = 'Switch between the light and the dark theme';
+    const moon = svg('moon'), sun = svg('sun');
+    moon.classList.add('i-moon'); sun.classList.add('i-sun');
+    theme.append(moon, sun);
+    theme.addEventListener('click', () => G.LabTheme && G.LabTheme.toggle());
+    inner.append(brand, nav, theme);
+    bar.append(inner);
     document.body.insertBefore(bar, document.body.firstChild);
   }
+  function mark(key) {
+    document.querySelectorAll('.topnav a').forEach(a => {
+      const on = a.dataset.key === key;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
   if (document.body) topbar(); else document.addEventListener('DOMContentLoaded', topbar);
-  G.LAB = { svg, glyph, SITES };
+  G.LAB = { svg, glyph, mark, OTHERS };
 })(window);

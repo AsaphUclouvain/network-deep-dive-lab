@@ -1,4 +1,4 @@
-/* app.js — dashboard organised by OSI layer + hash routing */
+/* app.js: the overview (organised by OSI layer, with a sticky layer index) and hash routing */
 (function () {
   'use strict';
   const { h, clear } = NET;
@@ -23,81 +23,150 @@
     return id === 'found' ? ['compass', 'var(--k-teal)'] : ['route', 'var(--acc)'];
   }
 
-  function tower() {
-    const t = h('div', { class: 'tower' }, h('div', { class: 'tower-h' }, 'The OSI stack · jump to a layer'));
-    for (let n = 7; n >= 1; n--) {
+  const jumpTo = id => e => { e.preventDefault(); const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  const count = n => n + (n > 1 ? ' simulations' : ' simulation');
+  const sectionLabel = (id, n) => n ? NET.L(n).name : (id === 'found' ? 'Fundamentals' : 'Big picture');
+
+  // hero picture: one frame on the wire, cut into the headers each layer adds (each header jumps to its layer)
+  function frame() {
+    const parts = [[2, 'Ethernet', 'dst · src · type'], [3, 'IPv4', '203.0.113.7'], [4, 'TCP', ':443 · seq'], [7, 'HTTP', 'GET /index.html'], [2, 'FCS', 'CRC-32']];
+    const wire = h('div', { class: 'frame', role: 'list', 'aria-label': 'One frame and the header each layer adds' });
+    parts.forEach(([n, name, val], i) => {
       const L = NET.L(n);
-      const cnt = NET.sims.filter(s => s.cat === 'l' + n).length;
-      t.appendChild(h('a', { class: 'tlayer', href: '#sec-l' + n, style: { '--lc': L.color }, 'data-help': 'Jump to the ' + L.name + ' layer simulations',
-        onclick: e => { e.preventDefault(); document.getElementById('sec-l' + n).scrollIntoView({ behavior: 'smooth' }); } },
-        h('b', { style: { color: L.color } }, n), h('span', null, L.name), h('small', null, L.pdu), h('em', null, cnt + ' sim' + (cnt > 1 ? 's' : ''))));
-    }
-    return t;
+      wire.append(h('a', { class: 'seg' + (n === 7 ? ' payload' : '') + (i === 4 ? ' tail' : ''), role: 'listitem', href: '#sec-l' + n, style: { '--lc': L.color },
+        'data-help': 'Jump to the ' + L.name + ' layer', onclick: jumpTo('l' + n) },
+        h('small', null, 'L' + n), h('b', null, name), h('span', null, val)));
+    });
+    const caption = h('p', { class: 'frame-cap' }, 'One frame on the wire. Each layer wraps the data in its own header: tap one to open its layer.');
+    return h('figure', { class: 'hero-fig' }, h('div', { class: 'signal', 'aria-hidden': 'true' }), wire, caption);
+  }
+
+  // the OSI ladder: a sticky index on wide screens, a row of chips on narrow ones; it lights up the section in view
+  function ladder(present) {
+    const nav = h('nav', { class: 'ladder', 'aria-label': 'Sections' }, h('span', { class: 'ladder-h' }, 'Sections'));
+    present.forEach(([id, n]) => {
+      const col = catLook(id, n)[1];
+      const cnt = NET.sims.filter(s => s.cat === id).length;
+      nav.append(h('a', { href: '#sec-' + id, 'data-sec': id, style: { '--lc': col }, onclick: jumpTo(id) },
+        h('b', null, n ? 'L' + n : (id === 'found' ? '01' : '∞')), h('span', null, sectionLabel(id, n)), h('em', null, String(cnt))));
+    });
+    return nav;
+  }
+  let spy = null;
+  function watch(nav) {
+    if (spy) spy.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    const links = new Map([...nav.querySelectorAll('a')].map(a => [a.dataset.sec, a]));
+    spy = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        links.forEach(a => a.classList.remove('on'));
+        const a = links.get(en.target.id.slice(4));
+        if (!a) return;
+        a.classList.add('on');
+        // on narrow screens the index is a horizontal strip: scroll the strip itself, never the page
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('section.cat').forEach(s => spy.observe(s));
+  }
+
+  function lessonRow(s, i, total) {
+    const r = h('a', { class: 'stop', href: '#/' + s.id },
+      h('span', { class: 'stop-n' }, String(i + 1).padStart(2, '0')),
+      h('span', { class: 'stop-t' }, h('b', null, s.title), h('span', null, s.desc)));
+    if (i === total - 1) r.classList.add('last');
+    return r;
+  }
+  function card(s, n, col, ic) {
+    const go = h('span', { class: 'go' }, 'Open'); go.append(icon('arrow'));
+    return h('a', { class: 'card' + (s.featured ? ' featured' : ''), href: '#/' + s.id, style: { '--lc': col } },
+      h('div', { class: 'card-top' }, LAB.glyph(ic, col, 'sm'), h('span', { class: 'pdu' }, n ? NET.L(n).pdu : 'L1 – L7'), s.featured ? h('span', { class: 'badge' }, 'Featured') : null),
+      h('h3', null, s.title), h('p', null, s.desc), go);
   }
 
   function board() {
     clear(app);
+    LAB.mark('home');
     document.title = 'Network Deep-Dive Lab';
-    const q = h('input', { class: 'search', type: 'search', placeholder: 'Search simulations… (e.g. CRC, TCP, DNS, Wi-Fi)', 'aria-label': 'Search simulations', oninput: () => filter(q.value) });
-    const c1 = h('a', { class: 'cta', href: '#/f-network' }); c1.append(icon('book'), 'New to networks? Start with the fundamentals');
-    const c2 = h('a', { class: 'cta alt', href: '#/journey' }); c2.append(icon('play'), 'Jump to the packet journey');
-    app.append(h('header', { class: 'hero split' },
-      h('div', { class: 'herotxt' },
-        h('div', { class: 'eyebrow' }, 'Interactive lab · layer by layer'),
-        h('h1', null, 'Follow a packet ', h('em', null, 'all the way'), ' down the stack and back.'),
-        h('p', null, NET.sims.length + ' simulations of computer networks, organised like the OSI model. Begin with the fundamentals path, follow one web request from your phone to a server, then dive into each layer. Underlined terms open a short definition; every button explains itself when you hover or focus it.'),
-        h('div', { class: 'ctas' }, c1, c2)),
-      tower()));
-    const sb = h('label', { class: 'searchbox' }); sb.append(icon('search'), q);
+    const q = h('input', { class: 'search', type: 'search', placeholder: 'Search: CRC, TCP, DNS, Wi-Fi…', 'aria-label': 'Search simulations', oninput: () => filter(q.value) });
+    const c1 = h('a', { class: 'cta', href: '#/' + NET.PATH[0] }); c1.append('Start the fundamentals'); c1.append(icon('arrow'));
+    const c2 = h('a', { class: 'cta alt', href: '#/journey' }); c2.append(icon('play'), 'Watch a packet travel');
     const present = CATS.filter(([id]) => NET.sims.some(s => s.cat === id));
-    app.append(h('div', { class: 'tools' }, sb,
-      h('nav', { class: 'jump', 'aria-label': 'Sections' }, present.map(([id, n, name]) => h('a', { href: '#sec-' + id, style: { '--cc': catLook(id, n)[1] },
-        onclick: e => { e.preventDefault(); document.getElementById('sec-' + id).scrollIntoView({ behavior: 'smooth' }); } }, h('i'), n ? 'L' + n + ' ' + NET.L(n).name : (id === 'found' ? 'Fundamentals' : 'Big picture'))))));
-    const cards = [];
+    const lessons = NET.sims.filter(s => s.cat === 'found').length;
+    app.append(h('header', { class: 'hero' },
+      h('div', { class: 'hero-txt' },
+        h('p', { class: 'eyebrow' }, h('span', { class: 'live' }), 'Interactive · ' + NET.sims.length + ' simulations · 7 layers'),
+        h('h1', null, 'Follow a packet ', h('span', { class: 'grad' }, 'down the stack'), ' and back up again.'),
+        h('p', { class: 'lede' }, 'Computer networks, one layer at a time. Start with ' + lessons + ' short lessons, follow a web request from your phone to a server, then open any layer to see it work. Underlined terms open a definition; every button explains itself.'),
+        h('div', { class: 'ctas' }, c1, c2)),
+      frame()));
+    const sb = h('label', { class: 'searchbox' }); sb.append(icon('search'), q);
+    const nav = ladder(present);
+    const main = h('div', { class: 'board-main' }, h('div', { class: 'tools' }, sb));
+    const items = [];
     present.forEach(([id, n, name, sub]) => {
       const list = NET.sims.filter(s => s.cat === id);
       if (id === 'found') list.sort((a, b) => NET.PATH.indexOf(a.id) - NET.PATH.indexOf(b.id));
       const [ic, col] = catLook(id, n);
-      const grid = h('div', { class: 'grid' });
+      const body = id === 'found' ? h('ol', { class: 'route' }) : h('div', { class: 'grid' + (id === 'overview' ? ' wide' : '') });
       list.forEach((s, i) => {
-        const go = h('span', { class: 'go' }, id === 'found' ? 'Lesson ' + (i + 1) : 'Open'); go.append(icon('arrow'));
-        const c = h('a', { class: 'card' + (s.featured ? ' featured' : ''), href: '#/' + s.id, style: { '--cc': col, '--lc': col } },
-          h('div', { class: 'thumb' }, LAB.glyph(ic), s.featured ? h('span', { class: 'badge' }, 'Featured') : null, h('span', { class: 'num' }, n ? 'L' + n + ' · ' + NET.L(n).pdu : (id === 'found' ? String(i + 1).padStart(2, '0') : 'L1–L7'))),
-          h('div', { class: 'card-b' }, h('h3', null, s.title), h('p', null, s.desc), go));
-        c.dataset.k = (s.title + ' ' + s.desc + ' ' + (s.tags || '')).toLowerCase();
-        cards.push(c); grid.appendChild(c);
+        const el = id === 'found' ? lessonRow(s, i, list.length) : card(s, n, col, ic);
+        el.dataset.k = (s.title + ' ' + s.desc + ' ' + (s.tags || '')).toLowerCase();
+        items.push(el);
+        body.append(id === 'found' ? h('li', null, el) : el);
       });
-      app.append(h('section', { class: 'cat', id: 'sec-' + id, style: { '--lc': col } },
-        h('div', { class: 'cat-head' }, LAB.glyph(ic, col), h('div', null, h('h2', null, name), h('span', { class: 'cat-sub' }, sub)),
-          h('span', { class: 'cat-count' }, list.length + (list.length > 1 ? ' simulations' : ' simulation'))), grid));
+      const title = name.includes(' · ') ? name.split(' · ')[1] : name;
+      main.append(h('section', { class: 'cat cat-' + id, id: 'sec-' + id, style: { '--lc': col } },
+        h('div', { class: 'cat-head' },
+          h('span', { class: 'cat-n' }, n ? 'L' + n : LAB.glyph(ic, col)),
+          h('div', { class: 'cat-ttl' }, h('small', null, n ? 'Layer ' + n + ' · ' + NET.L(n).pdu : (id === 'found' ? 'Start here · ' + list.length + ' lessons, in order' : 'All layers together')), h('h2', null, title), h('p', null, sub)),
+          h('span', { class: 'cat-count' }, count(list.length))), body));
     });
     const none = h('p', { class: 'noresults' }, 'No simulation matches that search.');
-    app.append(none, h('footer', { class: 'foot' }, 'Concepts follow the classic structure of a computer-networks course (physical layer up to the application layer), with sources on every simulation. All explanations and simulations are original. Addresses use the documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24.'));
+    main.append(none);
+    app.append(h('div', { class: 'board' }, nav, main), footer());
+    watch(nav);
     function filter(t) {
-      t = t.toLowerCase();
-      cards.forEach(c => c.style.display = c.dataset.k.includes(t) ? '' : 'none');
+      t = t.toLowerCase().trim();
+      items.forEach(c => { const v = c.dataset.k.includes(t); (c.parentNode.tagName === 'LI' ? c.parentNode : c).style.display = v ? '' : 'none'; });
       let any = false;
-      document.querySelectorAll('section.cat').forEach(sec => { const v = [...sec.querySelectorAll('.card')].some(c => c.style.display !== 'none'); sec.style.display = v ? '' : 'none'; any = any || v; });
+      main.querySelectorAll('section.cat').forEach(sec => {
+        const v = [...sec.querySelectorAll('[data-k]')].some(c => (c.parentNode.tagName === 'LI' ? c.parentNode : c).style.display !== 'none');
+        sec.style.display = v ? '' : 'none';
+        const a = nav.querySelector('[data-sec="' + sec.id.slice(4) + '"]'); if (a) a.style.display = v ? '' : 'none';
+        any = any || v;
+      });
       none.style.display = any ? 'none' : 'block';
     }
+  }
+  function footer() {
+    const others = h('span', { class: 'others' }, 'Other labs: ', LAB.OTHERS.map(([n, u], i) => [i ? ' · ' : '', h('a', { href: u }, n)]));
+    return h('footer', { class: 'foot' }, h('p', null, 'Concepts follow the classic structure of a computer-networks course (physical layer up to the application layer), with sources on every simulation. All explanations and simulations are original. Addresses use the documentation ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24.'), others);
   }
 
   function open(id) {
     const sim = NET.sims.find(s => s.id === id);
     if (!sim) return board();
+    if (spy) { spy.disconnect(); spy = null; }
     clear(app);
+    LAB.mark(sim.id === 'journey' ? 'journey' : sim.cat === 'found' ? 'path' : null);
     document.title = sim.title + ' · Network Deep-Dive Lab';
     const host = h('div', { class: 'simhost' });
     const n = /^l(\d)$/.test(sim.cat) ? +sim.cat[1] : 0;
     const cat = CATS.find(c => c[0] === sim.cat);
     const [ic, col] = catLook(sim.cat, n);
-    const back = h('a', { class: 'back', href: '#/', title: 'Back to the board of simulations', 'data-help': 'Back to the board' }); back.append(icon('back'), 'All simulations');
-    app.append(h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/' }, 'Simulations'), h('span', null, '/'), h('span', null, cat ? cat[2].split(' · ')[0] : sim.cat)),
-      h('div', { class: 'simhead' }, LAB.glyph(ic, col),
-        h('div', { class: 'ttl' }, h('h2', null, sim.title), n ? NET.chip(n) : NET.h('span', { class: 'lchip' }, sim.cat === 'found' ? 'Fundamentals' : 'All layers'), h('p', null, sim.desc)), back),
+    const back = h('a', { class: 'back', href: '#/', 'data-help': 'Back to the overview' }); back.append(icon('back'), 'Overview');
+    const where = h('a', { href: '#sec-' + sim.cat, onclick: e => { e.preventDefault(); location.hash = '#/'; setTimeout(() => { const el = document.getElementById('sec-' + sim.cat); if (el) el.scrollIntoView(); }, 30); } },
+      cat ? cat[2].split(' · ')[0] : sim.cat);
+    app.append(h('header', { class: 'simhead', style: { '--lc': col } },
+      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, back, h('span', { class: 'sep' }, '/'), where),
+      h('div', { class: 'simhead-row' }, h('span', { class: 'cat-n' }, n ? 'L' + n : LAB.glyph(ic, col)),
+        h('div', { class: 'ttl' }, h('h2', null, sim.title), h('p', null, sim.desc)))),
       NET.learnBar(sim) || '', host);
     try { current = sim.mount(host) || null; }
     catch (e) { host.append(h('pre', { class: 'err' }, 'Error: ' + e.message + '\n' + e.stack)); console.error(e); }
+    app.append(footer());
     window.scrollTo(0, 0);
   }
 

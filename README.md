@@ -36,5 +36,5 @@ Tanenbaum & Wetherall, *Computer Networks* 5th ed. (section numbers), the RFCs, 
 The look is shared with the System Design Flows site: warm paper (light) and charcoal (dark) palettes, a serif display face, 1px rules and no thick bars. The theme button sits top right and the choice is shared by the three sites.
 
 - `css/style.css` holds the component styles, written with fixed colours. **Do not link it directly.** After editing it, run `node tools/theme-css.js`: it writes `css/themed.css`, where every colour is a variable with a light and a dark value, and every border is thinned to 1px. `node tools/theme-css.js --check` fails if `themed.css` is out of date.
-- `css/modern.css` is the shared design layer (top bar, home page, cards, simulation page).
+- `css/site.css` is this site's own design layer (top bar, overview with the OSI index, cards, simulation and lesson pages). The OS lab and System Design Flows have their own looks; nothing is shared between the three.
 - `js/theme.js` maps the fixed colours the simulations draw with to the current theme (same mapping as the CSS), and `js/chrome.js` draws the top bar and the line icons.
